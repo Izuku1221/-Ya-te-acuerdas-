@@ -1,0 +1,1346 @@
+HTML
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Horarios y Recordatorios</title>
+  <style>
+    :root {
+      --bg-card: rgba(15, 23, 42, 0.78);
+      --bg-card-solid: #1e293b;
+      --text-main: #f8fafc;
+      --text-muted: #94a3b8;
+      --accent: #38bdf8;
+      --danger: #ef4444;
+      --warning: #f59e0b;
+      --success: #10b981;
+      --border: rgba(255, 255, 255, 0.12);
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    }
+
+    body {
+      min-height: 100vh;
+      color: var(--text-main);
+      background: #0f172a;
+      padding-bottom: 90px;
+      transition: background 0.8s ease;
+    }
+
+    /* Fondos dinámicos según la hora */
+    body.theme-morning {
+      background: linear-gradient(180deg, #ff7e5f 0%, #feb47b 38%, #1e293b 100%);
+    }
+    body.theme-day {
+      background: linear-gradient(180deg, #0284c7 0%, #38bdf8 40%, #0f172a 100%);
+    }
+    body.theme-afternoon {
+      background: linear-gradient(180deg, #c2410c 0%, #9333ea 45%, #0f172a 100%);
+    }
+    body.theme-night {
+      background: linear-gradient(180deg, #020617 0%, #0f172a 55%, #1e1b4b 100%);
+    }
+
+    /* Cabecera ilustrada */
+    .hero-banner {
+      position: relative;
+      padding: 20px 18px 26px;
+      overflow: hidden;
+      border-bottom-left-radius: 28px;
+      border-bottom-right-radius: 28px;
+      box-shadow: 0 10px 30px rgba(0, 0, 0, 0.35);
+    }
+
+    .sky-art {
+      position: absolute;
+      inset: 0;
+      z-index: 0;
+      pointer-events: none;
+    }
+
+    .celestial-body {
+      position: absolute;
+      width: 68px;
+      height: 68px;
+      border-radius: 50%;
+      transition: all 0.8s ease;
+    }
+
+    body.theme-morning .celestial-body {
+      top: 48px;
+      right: 28px;
+      background: radial-gradient(circle, #fff7ed 10%, #fbbf24 60%, #f97316 100%);
+      box-shadow: 0 0 40px #fb923c;
+    }
+
+    body.theme-day .celestial-body {
+      top: 22px;
+      right: 34px;
+      background: radial-gradient(circle, #ffffff 20%, #fde047 80%);
+      box-shadow: 0 0 50px #fef08a;
+    }
+
+    body.theme-afternoon .celestial-body {
+      top: 62px;
+      right: 26px;
+      background: radial-gradient(circle, #fde047 10%, #ea580c 70%, #9a3412 100%);
+      box-shadow: 0 0 45px #ea580c;
+    }
+
+    body.theme-night .celestial-body {
+      top: 26px;
+      right: 32px;
+      width: 54px;
+      height: 54px;
+      background: #f8fafc;
+      box-shadow: 0 0 25px rgba(248, 250, 252, 0.7);
+    }
+
+    .stars {
+      position: absolute;
+      inset: 0;
+      opacity: 0;
+      background-image:
+        radial-gradient(2px 2px at 20px 30px, #fff, transparent),
+        radial-gradient(2px 2px at 90px 40px, #fff, transparent),
+        radial-gradient(1.5px 1.5px at 150px 25px, #fff, transparent),
+        radial-gradient(2px 2px at 220px 55px, #fff, transparent),
+        radial-gradient(1.5px 1.5px at 280px 20px, #fff, transparent);
+      transition: opacity 0.8s ease;
+    }
+
+    body.theme-night .stars {
+      opacity: 0.9;
+    }
+
+    .mountains {
+      position: absolute;
+      bottom: -2px;
+      left: 0;
+      width: 100%;
+      height: 65px;
+    }
+
+    .hero-content {
+      position: relative;
+      z-index: 1;
+    }
+
+    .top-bar {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 14px;
+    }
+
+    .time-badge {
+      background: rgba(15, 23, 42, 0.45);
+      backdrop-filter: blur(8px);
+      padding: 6px 12px;
+      border-radius: 999px;
+      font-size: 0.82rem;
+      font-weight: 600;
+      border: 1px solid rgba(255, 255, 255, 0.2);
+    }
+
+    .theme-switcher {
+      display: flex;
+      gap: 6px;
+      background: rgba(15, 23, 42, 0.45);
+      padding: 4px;
+      border-radius: 999px;
+      border: 1px solid rgba(255, 255, 255, 0.15);
+    }
+
+    .theme-btn {
+      background: transparent;
+      border: none;
+      color: #fff;
+      font-size: 0.85rem;
+      padding: 4px 7px;
+      border-radius: 999px;
+      cursor: pointer;
+    }
+
+    .theme-btn.active {
+      background: rgba(255, 255, 255, 0.25);
+    }
+
+    .clock-display {
+      font-size: 2.35rem;
+      font-weight: 800;
+      letter-spacing: -1px;
+      text-shadow: 0 2px 10px rgba(0, 0, 0, 0.3);
+    }
+
+    .date-subtitle {
+      font-size: 0.95rem;
+      opacity: 0.92;
+      text-transform: capitalize;
+      margin-top: 2px;
+    }
+
+    .container {
+      max-width: 600px;
+      margin: 0 auto;
+      padding: 16px;
+    }
+
+    /* Cinta semanal y selector calendario */
+    .calendar-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 10px;
+    }
+
+    .section-title {
+      font-size: 1.05rem;
+      font-weight: 700;
+    }
+
+    .btn-small {
+      background: var(--bg-card);
+      color: var(--text-main);
+      border: 1px solid var(--border);
+      padding: 6px 12px;
+      border-radius: 10px;
+      font-size: 0.82rem;
+      font-weight: 600;
+      cursor: pointer;
+    }
+
+    .week-strip {
+      display: grid;
+      grid-template-columns: repeat(7, 1fr);
+      gap: 6px;
+      margin-bottom: 16px;
+    }
+
+    .day-pill {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 8px 4px;
+      text-align: center;
+      cursor: pointer;
+      transition: all 0.2s;
+      position: relative;
+    }
+
+    .day-pill.selected {
+      background: var(--accent);
+      color: #0f172a;
+      border-color: var(--accent);
+      font-weight: 700;
+    }
+
+    .day-pill .day-name {
+      font-size: 0.7rem;
+      text-transform: uppercase;
+      opacity: 0.8;
+    }
+
+    .day-pill .day-num {
+      font-size: 1rem;
+      font-weight: 700;
+      margin-top: 2px;
+    }
+
+    .day-dot {
+      width: 5px;
+      height: 5px;
+      border-radius: 50%;
+      background: var(--warning);
+      margin: 4px auto 0;
+    }
+
+    .day-pill.selected .day-dot {
+      background: #0f172a;
+    }
+
+    /* Calendario mensual desplegable */
+    .month-calendar {
+      background: var(--bg-card-solid);
+      border: 1px solid var(--border);
+      border-radius: 18px;
+      padding: 14px;
+      margin-bottom: 16px;
+      display: none;
+    }
+
+    .month-calendar.open {
+      display: block;
+    }
+
+    .month-nav {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 10px;
+      font-weight: 700;
+    }
+
+    .month-grid {
+      display: grid;
+      grid-template-columns: repeat(7, 1fr);
+      gap: 4px;
+      text-align: center;
+    }
+
+    .month-weekday {
+      font-size: 0.72rem;
+      color: var(--text-muted);
+      padding-bottom: 4px;
+    }
+
+    .month-cell {
+      padding: 8px 0;
+      border-radius: 10px;
+      font-size: 0.85rem;
+      cursor: pointer;
+      position: relative;
+    }
+
+    .month-cell:hover {
+      background: rgba(255, 255, 255, 0.08);
+    }
+
+    .month-cell.selected {
+      background: var(--accent);
+      color: #0f172a;
+      font-weight: 700;
+    }
+
+    .month-cell.has-events::after {
+      content: "";
+      position: absolute;
+      bottom: 3px;
+      left: 50%;
+      transform: translateX(-50%);
+      width: 4px;
+      height: 4px;
+      border-radius: 50%;
+      background: var(--warning);
+    }
+
+    /* Cronómetro rápido */
+    .stopwatch-card {
+      background: var(--bg-card);
+      backdrop-filter: blur(10px);
+      border: 1px solid var(--border);
+      border-radius: 18px;
+      padding: 14px 16px;
+      margin-bottom: 16px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    .sw-time {
+      font-size: 1.35rem;
+      font-weight: 800;
+      font-variant-numeric: tabular-nums;
+      color: var(--accent);
+    }
+
+    .sw-actions {
+      display: flex;
+      gap: 8px;
+    }
+
+    /* Banner de Escudo / Bloqueo parcial activo */
+    .shield-banner {
+      background: rgba(239, 68, 68, 0.18);
+      border: 1px solid rgba(239, 68, 68, 0.55);
+      border-radius: 16px;
+      padding: 12px 14px;
+      margin-bottom: 16px;
+      display: none;
+    }
+
+    .shield-banner.active {
+      display: block;
+    }
+
+    .shield-title {
+      font-weight: 700;
+      font-size: 0.9rem;
+      color: #fca5a5;
+      margin-bottom: 6px;
+    }
+
+    .blocked-chips {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+    }
+
+    .blocked-chip {
+      background: rgba(15, 23, 42, 0.8);
+      border: 1px solid rgba(239, 68, 68, 0.4);
+      padding: 4px 10px;
+      border-radius: 999px;
+      font-size: 0.75rem;
+      color: #fecaca;
+    }
+
+    /* Lista de recordatorios */
+    .task-list {
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    .task-card {
+      background: var(--bg-card);
+      backdrop-filter: blur(10px);
+      border: 1px solid var(--border);
+      border-radius: 18px;
+      padding: 14px 16px;
+      position: relative;
+      transition: transform 0.2s;
+    }
+
+    .task-card.high-priority {
+      border-left: 4px solid var(--danger);
+    }
+
+    .task-card.status-in_progress {
+      border-left: 4px solid var(--warning);
+      background: rgba(245, 158, 11, 0.12);
+    }
+
+    .task-card.status-completed {
+      opacity: 0.6;
+      border-left: 4px solid var(--success);
+    }
+
+    .task-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: 10px;
+    }
+
+    .task-time {
+      font-size: 0.82rem;
+      font-weight: 700;
+      color: var(--accent);
+    }
+
+    .task-title {
+      font-size: 1.05rem;
+      font-weight: 700;
+      margin: 2px 0 4px;
+    }
+
+    .task-card.status-completed .task-title {
+      text-decoration: line-through;
+    }
+
+    .task-desc {
+      font-size: 0.85rem;
+      color: var(--text-muted);
+    }
+
+    .countdown-pill {
+      background: rgba(56, 189, 248, 0.15);
+      color: #7dd3fc;
+      padding: 4px 10px;
+      border-radius: 999px;
+      font-size: 0.78rem;
+      font-weight: 700;
+      font-variant-numeric: tabular-nums;
+      white-space: nowrap;
+    }
+
+    .countdown-pill.urgent {
+      background: rgba(239, 68, 68, 0.25);
+      color: #fca5a5;
+      animation: pulse 1.2s infinite;
+    }
+
+    @keyframes pulse {
+      0%, 100% { opacity: 1; }
+      50% { opacity: 0.6; }
+    }
+
+    .badges-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      margin-top: 10px;
+    }
+
+    .badge {
+      font-size: 0.72rem;
+      padding: 3px 8px;
+      border-radius: 8px;
+      background: rgba(255, 255, 255, 0.08);
+    }
+
+    .badge.danger {
+      background: rgba(239, 68, 68, 0.22);
+      color: #fca5a5;
+    }
+
+    .task-actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-top: 12px;
+      padding-top: 10px;
+      border-top: 1px solid var(--border);
+    }
+
+    .action-btn {
+      flex: 1;
+      min-width: 95px;
+      padding: 7px 10px;
+      border-radius: 10px;
+      border: none;
+      font-size: 0.8rem;
+      font-weight: 700;
+      cursor: pointer;
+    }
+
+    .btn-progress {
+      background: rgba(245, 158, 11, 0.22);
+      color: #fcd34d;
+    }
+
+    .btn-done {
+      background: rgba(16, 185, 129, 0.22);
+      color: #6ee7b7;
+    }
+
+    .btn-delete {
+      flex: 0;
+      background: rgba(255, 255, 255, 0.08);
+      color: var(--text-muted);
+    }
+
+    .empty-state {
+      text-align: center;
+      padding: 36px 16px;
+      color: var(--text-muted);
+      background: var(--bg-card);
+      border-radius: 18px;
+      border: 1px dashed var(--border);
+    }
+
+    /* Botón flotante agregar */
+    .fab {
+      position: fixed;
+      bottom: 22px;
+      right: 22px;
+      width: 58px;
+      height: 58px;
+      border-radius: 50%;
+      background: var(--accent);
+      color: #0f172a;
+      border: none;
+      font-size: 1.8rem;
+      font-weight: 700;
+      box-shadow: 0 8px 25px rgba(56, 189, 248, 0.45);
+      cursor: pointer;
+      z-index: 40;
+    }
+
+    /* Modales */
+    .modal-overlay {
+      position: fixed;
+      inset: 0;
+      background: rgba(2, 6, 23, 0.82);
+      backdrop-filter: blur(6px);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+      z-index: 100;
+    }
+
+    .modal-overlay.open {
+      display: flex;
+    }
+
+    .modal-box {
+      background: #1e293b;
+      border: 1px solid var(--border);
+      border-radius: 22px;
+      width: 100%;
+      max-width: 460px;
+      max-height: 90vh;
+      overflow-y: auto;
+      padding: 20px;
+    }
+
+    .modal-title {
+      font-size: 1.2rem;
+      font-weight: 800;
+      margin-bottom: 14px;
+    }
+
+    .form-group {
+      margin-bottom: 12px;
+    }
+
+    .form-label {
+      display: block;
+      font-size: 0.82rem;
+      color: var(--text-muted);
+      margin-bottom: 5px;
+      font-weight: 600;
+    }
+
+    .form-input {
+      width: 100%;
+      background: #0f172a;
+      border: 1px solid var(--border);
+      color: #fff;
+      padding: 10px 12px;
+      border-radius: 12px;
+      font-size: 0.95rem;
+    }
+
+    .row-2 {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+    }
+
+    .switch-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      background: #0f172a;
+      padding: 10px 12px;
+      border-radius: 12px;
+      margin-bottom: 10px;
+      border: 1px solid var(--border);
+    }
+
+    .importance-panel {
+      background: rgba(239, 68, 68, 0.08);
+      border: 1px solid rgba(239, 68, 68, 0.35);
+      border-radius: 14px;
+      padding: 12px;
+      margin-bottom: 12px;
+      display: none;
+    }
+
+    .importance-panel.open {
+      display: block;
+    }
+
+    .app-selector {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      margin-top: 6px;
+    }
+
+    .app-option {
+      background: #0f172a;
+      border: 1px solid var(--border);
+      color: var(--text-main);
+      padding: 5px 10px;
+      border-radius: 999px;
+      font-size: 0.78rem;
+      cursor: pointer;
+    }
+
+    .app-option.selected {
+      background: var(--danger);
+      border-color: var(--danger);
+      color: #fff;
+      font-weight: 600;
+    }
+
+    .modal-footer {
+      display: flex;
+      gap: 10px;
+      margin-top: 16px;
+    }
+
+    .btn-primary {
+      flex: 1;
+      background: var(--accent);
+      color: #0f172a;
+      border: none;
+      padding: 11px;
+      border-radius: 12px;
+      font-weight: 800;
+      cursor: pointer;
+    }
+
+    .btn-secondary {
+      background: rgba(255, 255, 255, 0.1);
+      color: #fff;
+      border: none;
+      padding: 11px 16px;
+      border-radius: 12px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+
+    /* Alerta Urgente al llegar la hora */
+    .urgent-box {
+      background: #1e1b4b;
+      border: 2px solid var(--danger);
+      border-radius: 24px;
+      padding: 24px 20px;
+      text-align: center;
+      max-width: 400px;
+      width: 100%;
+      box-shadow: 0 0 40px rgba(239, 68, 68, 0.5);
+    }
+
+    .urgent-badge {
+      display: inline-block;
+      background: var(--danger);
+      color: #fff;
+      font-size: 0.75rem;
+      font-weight: 800;
+      padding: 4px 12px;
+      border-radius: 999px;
+      margin-bottom: 10px;
+    }
+  </style>
+</head>
+<body class="theme-day">
+
+  <!-- Cabecera con paisaje dinámico -->
+  <header class="hero-banner">
+    <div class="sky-art">
+      <div class="stars"></div>
+      <div class="celestial-body"></div>
+      <svg class="mountains" viewBox="0 0 400 70" preserveAspectRatio="none">
+        <path d="M0,70 L0,42 L75,18 L155,48 L245,12 L330,44 L400,25 L400,70 Z" fill="rgba(15,23,42,0.45)"></path>
+        <path d="M0,70 L0,52 L110,28 L205,56 L305,30 L400,50 L400,70 Z" fill="rgba(15,23,42,0.8)"></path>
+      </svg>
+    </div>
+
+    <div class="hero-content">
+      <div class="top-bar">
+        <span class="time-badge" id="periodLabel">☀️ Día</span>
+        <div class="theme-switcher" title="Probar ambiente">
+          <button class="theme-btn" data-theme="auto" onclick="setManualTheme('auto')">Auto</button>
+          <button class="theme-btn" data-theme="morning" onclick="setManualTheme('morning')">🌅</button>
+          <button class="theme-btn" data-theme="day" onclick="setManualTheme('day')">☀️</button>
+          <button class="theme-btn" data-theme="afternoon" onclick="setManualTheme('afternoon')">🌇</button>
+          <button class="theme-btn" data-theme="night" onclick="setManualTheme('night')">🌙</button>
+        </div>
+      </div>
+      <div class="clock-display" id="liveClock">00:00:00</div>
+      <div class="date-subtitle" id="liveDate">Cargando fecha...</div>
+    </div>
+  </header>
+
+  <main class="container">
+    <!-- Escudo de bloqueo parcial activo -->
+    <div class="shield-banner" id="shieldBanner">
+      <div class="shield-title">🛡️ Bloqueo parcial activo (Tarea de Gran Importancia)</div>
+      <div class="blocked-chips" id="shieldAppsList"></div>
+    </div>
+
+    <!-- Cronómetro rápido -->
+    <section class="stopwatch-card">
+      <div>
+        <div style="font-size:0.75rem; color:var(--text-muted); font-weight:600;">CRONÓMETRO DE ACTIVIDAD</div>
+        <div class="sw-time" id="swDisplay">00:00:00</div>
+      </div>
+      <div class="sw-actions">
+        <button class="btn-small" id="swToggleBtn" onclick="toggleStopwatch()">Iniciar</button>
+        <button class="btn-small" onclick="resetStopwatch()">Reiniciar</button>
+      </div>
+    </section>
+
+    <!-- Selector de días y calendario -->
+    <div class="calendar-header">
+      <span class="section-title" id="selectedDayTitle">Horario de hoy</span>
+      <button class="btn-small" onclick="toggleMonthCalendar()">📅 Calendario</button>
+    </div>
+
+    <div class="week-strip" id="weekStrip"></div>
+
+    <!-- Calendario mensual -->
+    <div class="month-calendar" id="monthCalendar">
+      <div class="month-nav">
+        <button class="btn-small" onclick="changeMonth(-1)">◀</button>
+        <span id="monthLabel">Mes</span>
+        <button class="btn-small" onclick="changeMonth(1)">▶</button>
+      </div>
+      <div class="month-grid" id="monthGrid"></div>
+    </div>
+
+    <!-- Lista de recordatorios del día -->
+    <section class="task-list" id="taskList"></section>
+  </main>
+
+  <button class="fab" onclick="openNewModal()" title="Nuevo recordatorio">+</button>
+
+  <!-- Modal Crear Recordatorio -->
+  <div class="modal-overlay" id="taskModal">
+    <div class="modal-box">
+      <div class="modal-title">Nuevo Recordatorio</div>
+
+      <div class="form-group">
+        <label class="form-label">¿Qué tienes que hacer?</label>
+        <input type="text" id="tTitle" class="form-input" placeholder="Ej. Estudiar matemáticas, Entrenar..." />
+      </div>
+
+      <div class="row-2">
+        <div class="form-group">
+          <label class="form-label">Fecha</label>
+          <input type="date" id="tDate" class="form-input" />
+        </div>
+        <div class="form-group">
+          <label class="form-label">Hora</label>
+          <input type="time" id="tTime" class="form-input" />
+        </div>
+      </div>
+
+      <div class="form-group">
+        <label class="form-label">Nota opcional</label>
+        <input type="text" id="tDesc" class="form-input" placeholder="Detalles o materiales..." />
+      </div>
+
+      <div class="switch-row">
+        <div>
+          <div style="font-weight:700; font-size:0.92rem;">🔥 Gran Importancia</div>
+          <div style="font-size:0.75rem; color:var(--text-muted);">Activa alarma, avisos seguidos y bloqueo</div>
+        </div>
+        <input type="checkbox" id="tHigh" onchange="toggleImportancePanel()" style="width:20px; height:20px;" />
+      </div>
+
+      <div class="importance-panel" id="importancePanel">
+        <div class="switch-row">
+          <span style="font-size:0.85rem; font-weight:600;">🔊 Alarma fuerte al llegar la hora</span>
+          <div style="display:flex; align-items:center; gap:8px;">
+            <button type="button" class="btn-small" onclick="playAlarmSound(true)">Probar</button>
+            <input type="checkbox" id="tAlarm" checked style="width:18px; height:18px;" />
+          </div>
+        </div>
+
+        <div class="switch-row">
+          <span style="font-size:0.85rem; font-weight:600;">🔔 Notificaciones insistentes</span>
+          <input type="checkbox" id="tInsistent" checked style="width:18px; height:18px;" />
+        </div>
+
+        <div class="form-group" style="margin-top:8px;">
+          <label class="form-label">🛡️ Bloqueo parcial de apps distractivas:</label>
+          <div class="app-selector" id="appSelector">
+            <span class="app-option" data-app="TikTok" onclick="toggleAppChip(this)">TikTok</span>
+            <span class="app-option" data-app="Instagram" onclick="toggleAppChip(this)">Instagram</span>
+            <span class="app-option" data-app="YouTube" onclick="toggleAppChip(this)">YouTube</span>
+            <span class="app-option" data-app="WhatsApp" onclick="toggleAppChip(this)">WhatsApp</span>
+            <span class="app-option" data-app="Facebook" onclick="toggleAppChip(this)">Facebook</span>
+            <span class="app-option" data-app="Juegos" onclick="toggleAppChip(this)">Juegos</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="modal-footer">
+        <button class="btn-secondary" onclick="closeNewModal()">Cancelar</button>
+        <button class="btn-primary" onclick="saveTask()">Guardar</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal Alerta Urgente al llegar la hora -->
+  <div class="modal-overlay" id="urgentModal">
+    <div class="urgent-box">
+      <div class="urgent-badge">⏰ ¡ES EL MOMENTO!</div>
+      <h2 id="urgentTitle" style="margin-bottom:8px;">Actividad</h2>
+      <p id="urgentDesc" style="font-size:0.9rem; color:#cbd5e1; margin-bottom:18px;"></p>
+      <div style="display:flex; flex-direction:column; gap:10px;">
+        <button class="action-btn btn-progress" style="padding:12px; font-size:0.95rem;" onclick="respondUrgent('in_progress')">
+          ⚡ En proceso (Apagar alarma y avisos)
+        </button>
+        <button class="action-btn btn-done" style="padding:12px; font-size:0.95rem;" onclick="respondUrgent('completed')">
+          ✅ Cumplido (Quitar alarma y bloqueo)
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    // Estado principal
+    let tasks = JSON.parse(localStorage.getItem('horarios_tasks_v1') || '[]');
+    let selectedDate = getTodayStr();
+    let calendarMonth = new Date();
+    let manualTheme = 'auto';
+    let activeUrgentTaskId = null;
+    let alarmInterval = null;
+    let audioCtx = null;
+
+    // Cronómetro
+    let swSeconds = 0;
+    let swRunning = false;
+    let swTimer = null;
+
+    function getTodayStr() {
+      const d = new Date();
+      return d.getFullYear() + '-' +
+        String(d.getMonth() + 1).padStart(2, '0') + '-' +
+        String(d.getDate()).padStart(2, '0');
+    }
+
+    function saveToStorage() {
+      localStorage.setItem('horarios_tasks_v1', JSON.stringify(tasks));
+    }
+
+    // Reloj y tema dinámico
+    function updateClockAndTheme() {
+      const now = new Date();
+      document.getElementById('liveClock').textContent = now.toLocaleTimeString('es-MX', {
+        hour: '2-digit', minute: '2-digit', second: '2-digit', hour12: false
+      });
+      document.getElementById('liveDate').textContent = now.toLocaleDateString('es-MX', {
+        weekday: 'long', day: 'numeric', month: 'long', year: 'numeric'
+      });
+
+      const hour = now.getHours();
+      let theme = manualTheme;
+      let label = '';
+
+      if (theme === 'auto') {
+        if (hour >= 6 && hour < 12) theme = 'morning';
+        else if (hour >= 12 && hour < 18) theme = 'day';
+        else if (hour >= 18 && hour < 20) theme = 'afternoon';
+        else theme = 'night';
+      }
+
+      if (theme === 'morning') label = '🌅 Mañana';
+      else if (theme === 'day') label = '☀️ Día';
+      else if (theme === 'afternoon') label = '🌇 Tarde';
+      else label = '🌙 Noche';
+
+      document.body.className = 'theme-' + theme;
+      document.getElementById('periodLabel').textContent = label;
+
+      document.querySelectorAll('.theme-btn').forEach(btn => {
+        btn.classList.toggle('active', btn.dataset.theme === manualTheme);
+      });
+    }
+
+    function setManualTheme(t) {
+      manualTheme = t;
+      updateClockAndTheme();
+    }
+
+    // Cronómetro
+    function toggleStopwatch() {
+      const btn = document.getElementById('swToggleBtn');
+      if (swRunning) {
+        clearInterval(swTimer);
+        swRunning = false;
+        btn.textContent = 'Reanudar';
+      } else {
+        swRunning = true;
+        btn.textContent = 'Pausar';
+        swTimer = setInterval(() => {
+          swSeconds++;
+          renderStopwatch();
+        }, 1000);
+      }
+    }
+
+    function resetStopwatch() {
+      clearInterval(swTimer);
+      swRunning = false;
+      swSeconds = 0;
+      document.getElementById('swToggleBtn').textContent = 'Iniciar';
+      renderStopwatch();
+    }
+
+    function renderStopwatch() {
+      const h = String(Math.floor(swSeconds / 3600)).padStart(2, '0');
+      const m = String(Math.floor((swSeconds % 3600) / 60)).padStart(2, '0');
+      const s = String(swSeconds % 60).padStart(2, '0');
+      document.getElementById('swDisplay').textContent = `${h}:${m}:${s}`;
+    }
+
+    // Cinta semanal
+    function renderWeekStrip() {
+      const strip = document.getElementById('weekStrip');
+      strip.innerHTML = '';
+      const base = new Date(selectedDate + 'T12:00:00');
+      const dayOfWeek = base.getDay();
+      const start = new Date(base);
+      start.setDate(base.getDate() - dayOfWeek);
+
+      const daysShort = ['Dom', 'Lun', 'Mar', 'Mié', 'Jue', 'Vie', 'Sáb'];
+
+      for (let i = 0; i < 7; i++) {
+        const d = new Date(start);
+        d.setDate(start.getDate() + i);
+        const dateStr = d.getFullYear() + '-' +
+          String(d.getMonth() + 1).padStart(2, '0') + '-' +
+          String(d.getDate()).padStart(2, '0');
+
+        const hasTasks = tasks.some(t => t.date === dateStr && t.status !== 'completed');
+        const pill = document.createElement('div');
+        pill.className = 'day-pill' + (dateStr === selectedDate ? ' selected' : '');
+        pill.innerHTML = `
+          <div class="day-name">${daysShort[i]}</div>
+          <div class="day-num">${d.getDate()}</div>
+          ${hasTasks ? '<div class="day-dot"></div>' : '<div style="height:9px;"></div>'}
+        `;
+        pill.onclick = () => {
+          selectedDate = dateStr;
+          renderAll();
+        };
+        strip.appendChild(pill);
+      }
+
+      const todayStr = getTodayStr();
+      const titleEl = document.getElementById('selectedDayTitle');
+      if (selectedDate === todayStr) {
+        titleEl.textContent = 'Horario de hoy';
+      } else {
+        const dObj = new Date(selectedDate + 'T12:00:00');
+        titleEl.textContent = dObj.toLocaleDateString('es-MX', { weekday: 'short', day: 'numeric', month: 'short' });
+      }
+    }
+
+    // Calendario mensual
+    function toggleMonthCalendar() {
+      document.getElementById('monthCalendar').classList.toggle('open');
+      renderMonthCalendar();
+    }
+
+    function changeMonth(delta) {
+      calendarMonth.setMonth(calendarMonth.getMonth() + delta);
+      renderMonthCalendar();
+    }
+
+    function renderMonthCalendar() {
+      const grid = document.getElementById('monthGrid');
+      const label = document.getElementById('monthLabel');
+      grid.innerHTML = '';
+
+      const year = calendarMonth.getFullYear();
+      const month = calendarMonth.getMonth();
+      label.textContent = new Date(year, month, 1).toLocaleDateString('es-MX', { month: 'long', year: 'numeric' });
+
+      ['D', 'L', 'M', 'M', 'J', 'V', 'S'].forEach(w => {
+        const el = document.createElement('div');
+        el.className = 'month-weekday';
+        el.textContent = w;
+        grid.appendChild(el);
+      });
+
+      const firstDay = new Date(year, month, 1).getDay();
+      const daysInMonth = new Date(year, month + 1, 0).getDate();
+
+      for (let i = 0; i < firstDay; i++) {
+        grid.appendChild(document.createElement('div'));
+      }
+
+      for (let d = 1; d <= daysInMonth; d++) {
+        const dateStr = `${year}-${String(month + 1).padStart(2, '0')}-${String(d).padStart(2, '0')}`;
+        const cell = document.createElement('div');
+        const hasEvents = tasks.some(t => t.date === dateStr);
+        cell.className = 'month-cell' +
+          (dateStr === selectedDate ? ' selected' : '') +
+          (hasEvents ? ' has-events' : '');
+        cell.textContent = d;
+        cell.onclick = () => {
+          selectedDate = dateStr;
+          renderAll();
+        };
+        grid.appendChild(cell);
+      }
+    }
+
+    // Cálculo de cuenta regresiva
+    function getCountdownText(task) {
+      if (task.status === 'completed') return '✅ Cumplido';
+      if (task.status === 'in_progress') return '⚡ En proceso';
+
+      const target = new Date(`${task.date}T${task.time}:00`).getTime();
+      const diff = target - Date.now();
+
+      if (diff <= 0) return '⏰ ¡Ahora!';
+
+      const totalSec = Math.floor(diff / 1000);
+      const days = Math.floor(totalSec / 86400);
+      const hrs = Math.floor((totalSec % 86400) / 3600);
+      const mins = Math.floor((totalSec % 3600) / 60);
+      const secs = totalSec % 60;
+
+      if (days > 0) return `Faltan ${days}d ${hrs}h`;
+      return `${String(hrs).padStart(2, '0')}:${String(mins).padStart(2, '0')}:${String(secs).padStart(2, '0')}`;
+    }
+
+    // Renderizar lista de tareas y escudo de bloqueo
+    function renderTasks() {
+      const list = document.getElementById('taskList');
+      const dayTasks = tasks
+        .filter(t => t.date === selectedDate)
+        .sort((a, b) => a.time.localeCompare(b.time));
+
+      // Verificar si hay alguna tarea de Gran Importancia activa (pendiente o en proceso) para mostrar el escudo
+      const activeBlockedApps = new Set();
+      tasks.forEach(t => {
+        if (t.highPriority && t.status !== 'completed' && Array.isArray(t.blockedApps)) {
+          t.blockedApps.forEach(app => activeBlockedApps.add(app));
+        }
+      });
+
+      const banner = document.getElementById('shieldBanner');
+      const chipsContainer = document.getElementById('shieldAppsList');
+      if (activeBlockedApps.size > 0) {
+        banner.classList.add('active');
+        chipsContainer.innerHTML = Array.from(activeBlockedApps)
+          .map(app => `<span class="blocked-chip">🚫 ${app}</span>`).join('');
+      } else {
+        banner.classList.remove('active');
+      }
+
+      if (dayTasks.length === 0) {
+        list.innerHTML = `<div class="empty-state">No hay recordatorios para este día.<br>Pulsa <b>+</b> para agregar uno.</div>`;
+        return;
+      }
+
+      list.innerHTML = dayTasks.map(t => {
+        const cdText = getCountdownText(t);
+        const isNow = cdText === '⏰ ¡Ahora!';
+        return `
+          <div class="task-card ${t.highPriority ? 'high-priority' : ''} status-${t.status}">
+            <div class="task-top">
+              <div>
+                <div class="task-time">🕒 ${t.time}</div>
+                <div class="task-title">${escapeHtml(t.title)}</div>
+                ${t.desc ? `<div class="task-desc">${escapeHtml(t.desc)}</div>` : ''}
+              </div>
+              <div class="countdown-pill ${isNow ? 'urgent' : ''}" data-cd-id="${t.id}">${cdText}</div>
+            </div>
+
+            ${t.highPriority ? `
+              <div class="badges-row">
+                <span class="badge danger">🔥 Gran Importancia</span>
+                ${t.alarm ? '<span class="badge">🔊 Alarma fuerte</span>' : ''}
+                ${t.insistent ? '<span class="badge">🔔 Avisos seguidos</span>' : ''}
+                ${(t.blockedApps && t.blockedApps.length) ? `<span class="badge">🛡️ Bloquea: ${t.blockedApps.join(', ')}</span>` : ''}
+              </div>
+            ` : ''}
+
+            <div class="task-actions">
+              <button class="action-btn btn-progress" onclick="setTaskStatus('${t.id}', 'in_progress')">⚡ En proceso</button>
+              <button class="action-btn btn-done" onclick="setTaskStatus('${t.id}', 'completed')">✅ Cumplido</button>
+              <button class="action-btn btn-delete" onclick="deleteTask('${t.id}')">🗑️</button>
+            </div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    function escapeHtml(str) {
+      return String(str)
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;');
+    }
+
+    // Modal Nuevo Recordatorio
+    function openNewModal() {
+      document.getElementById('tTitle').value = '';
+      document.getElementById('tDate').value = selectedDate;
+      const now = new Date();
+      now.setMinutes(now.getMinutes() + 5);
+      document.getElementById('tTime').value =
+        String(now.getHours()).padStart(2, '0') + ':' + String(now.getMinutes()).padStart(2, '0');
+      document.getElementById('tDesc').value = '';
+      document.getElementById('tHigh').checked = false;
+      document.getElementById('importancePanel').classList.remove('open');
+      document.querySelectorAll('.app-option').forEach(el => el.classList.remove('selected'));
+      document.getElementById('taskModal').classList.add('open');
+    }
+
+    function closeNewModal() {
+      document.getElementById('taskModal').classList.remove('open');
+    }
+
+    function toggleImportancePanel() {
+      const checked = document.getElementById('tHigh').checked;
+      document.getElementById('importancePanel').classList.toggle('open', checked);
+    }
+
+    function toggleAppChip(el) {
+      el.classList.toggle('selected');
+    }
+
+    function saveTask() {
+      const title = document.getElementById('tTitle').value.trim();
+      const date = document.getElementById('tDate').value;
+      const time = document.getElementById('tTime').value;
+      const desc = document.getElementById('tDesc').value.trim();
+      const highPriority = document.getElementById('tHigh').checked;
+      const alarm = highPriority && document.getElementById('tAlarm').checked;
+      const insistent = highPriority && document.getElementById('tInsistent').checked;
+      const blockedApps = highPriority
+        ? Array.from(document.querySelectorAll('.app-option.selected')).map(el => el.dataset.app)
+        : [];
+
+      if (!title || !date || !time) {
+        alert('Por favor escribe un título, fecha y hora.');
+        return;
+      }
+
+      if ('Notification' in window && Notification.permission === 'default') {
+        Notification.requestPermission();
+      }
+
+      tasks.push({
+        id: String(Date.now()),
+        title,
+        date,
+        time,
+        desc,
+        highPriority,
+        alarm,
+        insistent,
+        blockedApps,
+        status: 'pending',
+        triggered: false
+      });
+
+      selectedDate = date;
+      saveToStorage();
+      closeNewModal();
+      renderAll();
+    }
+
+    function setTaskStatus(id, status) {
+      const task = tasks.find(t => t.id === id);
+      if (!task) return;
+      task.status = status;
+      if (activeUrgentTaskId === id) {
+        stopAlarmSound();
+        document.getElementById('urgentModal').classList.remove('open');
+        activeUrgentTaskId = null;
+      }
+      saveToStorage();
+      renderAll();
+    }
+
+    function deleteTask(id) {
+      tasks = tasks.filter(t => t.id !== id);
+      if (activeUrgentTaskId === id) {
+        stopAlarmSound();
+        document.getElementById('urgentModal').classList.remove('open');
+        activeUrgentTaskId = null;
+      }
+      saveToStorage();
+      renderAll();
+    }
+
+    // Alarma sonora con Web Audio API (no requiere archivos externos)
+    function playAlarmSound(singleBeep = false) {
+      try {
+        if (!audioCtx) {
+          audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+        }
+        if (audioCtx.state === 'suspended') {
+          audioCtx.resume();
+        }
+
+        const beep = () => {
+          const osc = audioCtx.createOscillator();
+          const gain = audioCtx.createGain();
+          osc.type = 'sawtooth';
+          osc.frequency.setValueAtTime(880, audioCtx.currentTime);
+          osc.frequency.setValueAtTime(660, audioCtx.currentTime + 0.15);
+          gain.gain.setValueAtTime(0.35, audioCtx.currentTime);
+          gain.gain.exponentialRampToValueAtTime(0.01, audioCtx.currentTime + 0.35);
+          osc.connect(gain);
+          gain.connect(audioCtx.destination);
+          osc.start();
+          osc.stop(audioCtx.currentTime + 0.36);
+        };
+
+        beep();
+        if (!singleBeep && !alarmInterval) {
+          alarmInterval = setInterval(beep, 1200);
+        }
+      } catch (e) {
+        console.log('Audio bloqueado hasta interacción del usuario');
+      }
+    }
+
+    function stopAlarmSound() {
+      if (alarmInterval) {
+        clearInterval(alarmInterval);
+        alarmInterval = null;
+      }
+    }
+
+    // Revisión cada segundo de cuentas regresivas y alarmas
+    function tick() {
+      updateClockAndTheme();
+
+      const nowMs = Date.now();
+      tasks.forEach(t => {
+        if (t.status !== 'pending') return;
+        const targetMs = new Date(`${t.date}T${t.time}:00`).getTime();
+
+        // Si llegó la hora (dentro de un margen de 2 minutos)
+        if (nowMs >= targetMs && nowMs - targetMs < 120000 && !t.triggered) {
+          t.triggered = true;
+          saveToStorage();
+          activeUrgentTaskId = t.id;
+          document.getElementById('urgentTitle').textContent = t.title;
+          document.getElementById('urgentDesc').textContent = t.desc || `Hora programada: ${t.time}`;
+          document.getElementById('urgentModal').classList.add('open');
+
+          if (t.alarm) {
+            playAlarmSound(false);
+          }
+          if ('Notification' in window && Notification.permission === 'granted') {
+            new Notification('⏰ ¡Es momento!: ' + t.title, {
+              body: t.desc || 'Entra para marcar En proceso o Cumplido'
+            });
+          }
+        }
+      });
+
+      // Actualizar contadores en vivo sin re-renderizar toda la lista
+      document.querySelectorAll('[data-cd-id]').forEach(el => {
+        const task = tasks.find(x => x.id === el.dataset.cdId);
+        if (task) {
+          const txt = getCountdownText(task);
+          el.textContent = txt;
+          el.classList.toggle('urgent', txt === '⏰ ¡Ahora!');
+        }
+      });
+    }
+
+    function respondUrgent(newStatus) {
+      if (activeUrgentTaskId) {
+        setTaskStatus(activeUrgentTaskId, newStatus);
+      }
+    }
+
+    function renderAll() {
+      renderWeekStrip();
+      renderMonthCalendar();
+      renderTasks();
+    }
+
+    // Inicializar
+    renderAll();
+    updateClockAndTheme();
+    setInterval(tick, 1000);
+  </script>
+</body>
+</html>
